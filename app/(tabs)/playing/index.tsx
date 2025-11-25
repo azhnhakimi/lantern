@@ -5,30 +5,61 @@ import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useAudioPlayer } from "expo-audio";
-import { useEffect, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  Animated,
+  Easing,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const audioSource = require("@/assets/songs/Read My Mind.mp3");
+const audioSource =
+  "https://smmfhhuqiyskgpxdgyib.supabase.co/storage/v1/object/public/lantern/music/23.mp3";
 
 const PlayingIndex = () => {
   const player = useAudioPlayer(audioSource);
   const [isFavourited, setIsFavourited] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
 
+  const spinValue = useRef(new Animated.Value(0)).current;
+
   useEffect(() => {
+    let animation: Animated.CompositeAnimation;
+
     if (isPlaying) {
+      animation = Animated.loop(
+        Animated.timing(spinValue, {
+          toValue: 1,
+          duration: 6000,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        })
+      );
+      animation.start();
       player.play();
     } else {
+      spinValue.stopAnimation();
       player.pause();
     }
+
+    return () => animation?.stop();
   }, [isPlaying]);
+
+  const spin = spinValue.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["0deg", "360deg"],
+  });
 
   return (
     <SafeAreaView style={styles.container}>
       <Text style={{ fontSize: 14, fontWeight: 600 }}>NOW PLAYING</Text>
 
-      <View style={styles.albumCover}></View>
+      <Animated.View
+        style={[styles.albumCover, { transform: [{ rotate: spin }] }]}
+      />
 
       <View className="flex flex-row justify-between items-center w-full">
         <View className="">

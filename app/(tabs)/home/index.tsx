@@ -1,22 +1,97 @@
-import { useAudioPlayer } from "expo-audio";
-import { Button, StyleSheet } from "react-native";
+import HomeAllContent from "@/components/HomeAllContent";
+import HomeFavouriteContent from "@/components/HomeFavouriteContent";
+import { useAudio } from "@/src/context/AudioProvider";
+import { song } from "@/type/song";
+import { useEffect, useState } from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const audioSource = require("@/assets/songs/Read My Mind.mp3");
+import { fetchAllSongs } from "@/src/api/songs";
 
 const HomeIndex = () => {
-  const player = useAudioPlayer(audioSource);
+  const [tabValue, setTabValue] = useState("all");
+  const [songs, setSongs] = useState<song[]>([]);
+  const { activeUrl, toggleSong, player } = useAudio();
+  const activeSong = songs.find((s) => s.url === activeUrl) || null;
+
+  useEffect(() => {
+    fetchAllSongs().then((data) => {
+      setSongs(data);
+    });
+  }, []);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <Button title="Play Sound" onPress={() => player.play()} />
-      <Button
-        title="Replay Sound"
-        onPress={() => {
-          player.seekTo(0);
-          player.play();
-        }}
-      />
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <View style={styles.tabContainer}>
+        <TouchableOpacity
+          onPress={() => setTabValue("all")}
+          style={[
+            styles.tabButton,
+            { backgroundColor: tabValue === "all" ? "#EE2B8C" : "#ffffff" },
+          ]}
+        >
+          <Text
+            className="font-semibold"
+            style={{ color: tabValue === "all" ? "#ffffff" : "#8796A9" }}
+          >
+            All
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setTabValue("favourites")}
+          style={[
+            styles.tabButton,
+            {
+              backgroundColor:
+                tabValue === "favourites" ? "#EE2B8C" : "#ffffff",
+            },
+          ]}
+        >
+          <Text
+            className="font-semibold"
+            style={{ color: tabValue === "favourites" ? "#ffffff" : "#8796A9" }}
+          >
+            Favourites
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setTabValue("playlists")}
+          style={[
+            styles.tabButton,
+            {
+              backgroundColor: tabValue === "playlists" ? "#EE2B8C" : "#ffffff",
+            },
+          ]}
+        >
+          <Text
+            className="font-semibold"
+            style={{ color: tabValue === "playlists" ? "#ffffff" : "#8796A9" }}
+          >
+            Playlists
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <View className="w-full" style={styles.contentContainer}>
+        {tabValue === "all" && (
+          <HomeAllContent
+            songs={songs}
+            activeUrl={activeUrl}
+            toggleSong={toggleSong}
+          />
+        )}
+        {tabValue === "favourites" && <HomeFavouriteContent />}
+        {tabValue === "playlists" && <Text>Playlists</Text>}
+      </View>
+
+      {activeSong && (
+        <View style={styles.floatingPlayer}>
+          <Text style={styles.songName}>{activeSong.name}</Text>
+          <TouchableOpacity onPress={() => toggleSong(activeUrl!)}>
+            <Text style={styles.stopText}>Stop</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </SafeAreaView>
   );
 };
@@ -27,8 +102,56 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#F8F6F7",
-    justifyContent: "center",
+    justifyContent: "flex-start",
     alignItems: "center",
     gap: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  tabContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    width: "100%",
+    backgroundColor: "#ffffff",
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    gap: 4,
+  },
+  tabButton: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    textAlign: "center",
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  contentContainer: {
+    flex: 1,
+  },
+  floatingPlayer: {
+    position: "absolute",
+    bottom: 20,
+    left: 20,
+    right: 20,
+    backgroundColor: "#ffffff",
+    borderRadius: 12,
+    padding: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  songName: {
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  stopText: {
+    fontSize: 14,
+    color: "#ff3b30",
   },
 });
