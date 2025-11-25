@@ -17,6 +17,7 @@ const HomeAllContent = ({
   return (
     <View className="flex-1">
       <FlashList
+        keyExtractor={(item) => item.url}
         data={songs}
         renderItem={({ item }) => (
           <SongPanel

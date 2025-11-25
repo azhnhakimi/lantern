@@ -1,10 +1,10 @@
 import { Progress } from "@/components/Progress";
+import { useAudio } from "@/src/context/AudioProvider";
 import Entypo from "@expo/vector-icons/Entypo";
 import Feather from "@expo/vector-icons/Feather";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useAudioPlayer } from "expo-audio";
 import { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -16,19 +16,17 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const audioSource =
-  "https://smmfhhuqiyskgpxdgyib.supabase.co/storage/v1/object/public/lantern/music/23.mp3";
-
 const PlayingIndex = () => {
-  const player = useAudioPlayer(audioSource);
   const [isFavourited, setIsFavourited] = useState(true);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const { activeUrl, player, isPlaying, play, pause } = useAudio();
+  const songName = activeUrl
+    ? decodeURIComponent(activeUrl.split("/").pop() || "")
+    : "Nothing playing";
 
   const spinValue = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     let animation: Animated.CompositeAnimation;
-
     if (isPlaying) {
       animation = Animated.loop(
         Animated.timing(spinValue, {
@@ -39,12 +37,9 @@ const PlayingIndex = () => {
         })
       );
       animation.start();
-      player.play();
     } else {
       spinValue.stopAnimation();
-      player.pause();
     }
-
     return () => animation?.stop();
   }, [isPlaying]);
 
@@ -52,6 +47,12 @@ const PlayingIndex = () => {
     inputRange: [0, 1],
     outputRange: ["0deg", "360deg"],
   });
+
+  const handlePlayPause = () => {
+    if (!activeUrl) return;
+    if (isPlaying) pause();
+    else play();
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -61,11 +62,20 @@ const PlayingIndex = () => {
         style={[styles.albumCover, { transform: [{ rotate: spin }] }]}
       />
 
-      <View className="flex flex-row justify-between items-center w-full">
-        <View className="">
-          <Text style={{ fontSize: 18, fontWeight: 600 }}>Read My Mind</Text>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          width: "100%",
+        }}
+      >
+        <View>
+          <Text style={{ fontSize: 18, fontWeight: 600 }}>
+            {songName.replace(".mp3", "")}
+          </Text>
           <Text style={{ fontSize: 14, fontWeight: 400, color: "#2A4755" }}>
-            Neon Bloom
+            Unknown Artist
           </Text>
         </View>
         <TouchableOpacity onPress={() => setIsFavourited(!isFavourited)}>
@@ -77,23 +87,31 @@ const PlayingIndex = () => {
         </TouchableOpacity>
       </View>
 
-      <View className="w-full" style={{}}>
+      <View style={{ width: "100%" }}>
         <Progress value={50} />
-        <View className="flex flex-row justify-between items-center mt-2">
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            marginTop: 8,
+          }}
+        >
           <Text style={{ color: "#2A4755" }}>0:00</Text>
           <Text style={{ color: "#2A4755" }}>3:21</Text>
         </View>
       </View>
 
-      <View className="flex flex-row justify-around items-center w-full">
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-around",
+          alignItems: "center",
+          width: "100%",
+        }}
+      >
         <Feather name="shuffle" size={24} color="black" />
         <MaterialCommunityIcons name="skip-previous" size={28} color="black" />
-
-        <TouchableOpacity
-          onPress={() => setIsPlaying(!isPlaying)}
-          style={styles.playBtn}
-          className="rounded-full flex justify-center items-center"
-        >
+        <TouchableOpacity onPress={handlePlayPause} style={styles.playBtn}>
           {!isPlaying ? (
             <Entypo name="controller-play" size={24} color="white" />
           ) : (
@@ -129,5 +147,8 @@ const styles = StyleSheet.create({
     padding: 12,
     aspectRatio: 1,
     height: 60,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 999,
   },
 });

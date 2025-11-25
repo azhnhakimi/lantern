@@ -2,6 +2,7 @@ import HomeAllContent from "@/components/HomeAllContent";
 import HomeFavouriteContent from "@/components/HomeFavouriteContent";
 import { useAudio } from "@/src/context/AudioProvider";
 import { song } from "@/type/song";
+import Entypo from "@expo/vector-icons/Entypo";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -11,7 +12,7 @@ import { fetchAllSongs } from "@/src/api/songs";
 const HomeIndex = () => {
   const [tabValue, setTabValue] = useState("all");
   const [songs, setSongs] = useState<song[]>([]);
-  const { activeUrl, toggleSong, player } = useAudio();
+  const { activeUrl, toggleSong, isPlaying, play, pause } = useAudio();
   const activeSong = songs.find((s) => s.url === activeUrl) || null;
 
   useEffect(() => {
@@ -31,8 +32,10 @@ const HomeIndex = () => {
           ]}
         >
           <Text
-            className="font-semibold"
-            style={{ color: tabValue === "all" ? "#ffffff" : "#8796A9" }}
+            style={{
+              color: tabValue === "all" ? "#ffffff" : "#8796A9",
+              fontWeight: "600",
+            }}
           >
             All
           </Text>
@@ -48,8 +51,10 @@ const HomeIndex = () => {
           ]}
         >
           <Text
-            className="font-semibold"
-            style={{ color: tabValue === "favourites" ? "#ffffff" : "#8796A9" }}
+            style={{
+              color: tabValue === "favourites" ? "#ffffff" : "#8796A9",
+              fontWeight: "600",
+            }}
           >
             Favourites
           </Text>
@@ -64,15 +69,17 @@ const HomeIndex = () => {
           ]}
         >
           <Text
-            className="font-semibold"
-            style={{ color: tabValue === "playlists" ? "#ffffff" : "#8796A9" }}
+            style={{
+              color: tabValue === "playlists" ? "#ffffff" : "#8796A9",
+              fontWeight: "600",
+            }}
           >
             Playlists
           </Text>
         </TouchableOpacity>
       </View>
 
-      <View className="w-full" style={styles.contentContainer}>
+      <View style={styles.contentContainer}>
         {tabValue === "all" && (
           <HomeAllContent
             songs={songs}
@@ -86,9 +93,15 @@ const HomeIndex = () => {
 
       {activeSong && (
         <View style={styles.floatingPlayer}>
-          <Text style={styles.songName}>{activeSong.name}</Text>
-          <TouchableOpacity onPress={() => toggleSong(activeUrl!)}>
-            <Text style={styles.stopText}>Stop</Text>
+          <Text style={styles.songName}>
+            {activeSong.name.replace(".mp3", "")}
+          </Text>
+          <TouchableOpacity onPress={() => (isPlaying ? pause() : play())}>
+            {isPlaying ? (
+              <Entypo name="controller-paus" size={24} color="#EE2B8C" />
+            ) : (
+              <Entypo name="controller-play" size={24} color="#EE2B8C" />
+            )}
           </TouchableOpacity>
         </View>
       )}
@@ -127,9 +140,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 8,
   },
-  contentContainer: {
-    flex: 1,
-  },
+  contentContainer: { flex: 1, width: "100%" },
   floatingPlayer: {
     position: "absolute",
     bottom: 20,
@@ -146,12 +157,5 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 4,
   },
-  songName: {
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  stopText: {
-    fontSize: 14,
-    color: "#ff3b30",
-  },
+  songName: { fontSize: 16, fontWeight: "700" },
 });

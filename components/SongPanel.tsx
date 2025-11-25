@@ -27,10 +27,12 @@ const SongPanel = ({
         end={gradient.end}
         style={styles.albumCover}
       />
-
       <View style={{ flex: 1 }}>
-        <Text className="text-xl" style={{ fontWeight: 700 }}>
-          {name}
+        <Text
+          className="text-xl"
+          style={{ fontWeight: 700, color: isActive ? "#EE2B8C" : "#000000" }}
+        >
+          {name.replace(".mp3", "")}
         </Text>
         <Text className="text-sm" style={{ color: "#8796A9" }}>
           {artist}
